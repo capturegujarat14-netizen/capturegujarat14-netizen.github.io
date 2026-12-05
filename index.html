@@ -179,7 +179,7 @@ function route(){
 }
 var BLOG="https://capturegujarat.blogspot.com",cache={},byid={},cur=[];
 function esc(s){return String(s).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]})}
-function strip(s){return s.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim()}
+function strip(s){var t=new DOMParser().parseFromString(s,"text/html").body.textContent||"";return t.replace(/[\u00a0\s]+/g," ").trim()}
 function fd(d){try{return d.toLocaleDateString("gu-IN",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d.toDateString()}}
 function parse(e){
   var l=(e.link||[]).filter(function(x){return x.rel==="alternate"})[0];
@@ -202,7 +202,7 @@ function getFeed(key,url){
     a.forEach(function(p){byid[p.id]=p});cache[key]=a;return a});
 }
 function card(p){
-  return '<a class="card" href="#post-'+p.id+'" style="display:block;text-decoration:none">'+(p.img?'<img src="'+esc(p.img)+'" alt="" style="width:100%;height:170px;object-fit:cover;border-radius:6px;margin-bottom:8px">':'')+(p.c[0]?'<span class="tag">'+esc(p.c[0])+'</span>':'')+'<h3>'+esc(p.t)+'</h3><p class="muted">'+esc(p.s)+'</p><span class="muted">'+fd(p.d)+'</span></a>';
+  return '<a class="card" href="#post-'+p.id+'" style="display:block;text-decoration:none">'+(p.img?'<img src="'+esc(p.img)+'" alt="" style="width:100%;height:170px;object-fit:cover;border-radius:6px;margin-bottom:8px">':'')+(p.c[0]?'<span class="tag">'+esc(p.c[0])+'</span>':'')+'<h3>'+esc(p.t)+'</h3>'+(p.s?'<p class="muted">'+esc(p.s)+'</p>':'')+'<span class="muted">'+fd(p.d)+'</span></a>';
 }
 function render(){
   var q=document.getElementById("q").value.toLowerCase();
