@@ -48,6 +48,7 @@ label.chk input{width:auto}
 .cats a{border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:14px;text-decoration:none;background:var(--card)}
 footer{background:#05112E;color:#cfd4e4;padding:22px 14px;text-align:center;font-size:14px}
 footer a{margin:0 6px;color:#fff}
+.pbody img{max-width:100%;height:auto}.pbody{font-size:18px}.pbody iframe{max-width:100%}a.card:hover{border-color:var(--red)}
 .view{display:none}.view.on{display:block}
 </style>
 </head>
@@ -64,14 +65,13 @@ footer a{margin:0 6px;color:#fff}
 <main>
 
 <section class="view" id="v-home">
-  <h2 data-gu="મુખ્ય સમાચાર" data-en="Top Stories">મુખ્ય સમાચાર</h2>
-  <div class="card"><span class="tag">નમૂનો · SAMPLE</span><h3 data-gu="અહીં તમારો મુખ્ય સમાચાર દેખાશે" data-en="Your featured story will appear here">અહીં તમારો મુખ્ય સમાચાર દેખાશે</h3><p class="muted" data-gu="સાઈટ સર્વર સાથે જોડાયા પછી એડમિન ડેશબોર્ડથી સમાચાર પ્રકાશિત થશે." data-en="After connecting a server, stories are published from the admin dashboard.">સાઈટ સર્વર સાથે જોડાયા પછી એડમિન ડેશબોર્ડથી સમાચાર પ્રકાશિત થશે.</p></div>
+  <h2 id="ftitle">મુખ્ય સમાચાર</h2>
+  <div id="featured"></div>
   <h2 data-gu="વિભાગો" data-en="Sections">વિભાગો</h2>
   <div class="cats" id="cats"></div>
-  <h2 data-gu="તાજા સમાચાર" data-en="Latest News">તાજા સમાચાર</h2>
-  <div class="grid">
-    <div class="empty" data-gu="હજી કોઈ સમાચાર પ્રકાશિત થયા નથી" data-en="No stories published yet">હજી કોઈ સમાચાર પ્રકાશિત થયા નથી</div>
-  </div>
+  <input id="q" placeholder="સમાચાર શોધો / Search" style="margin:14px 0 0">
+  <h2 id="ltitle">તાજા સમાચાર</h2>
+  <div class="grid" id="latest"><div class="empty">લોડ થઈ રહ્યું છે...</div></div>
   <h2 data-gu="વિડિયો રિપોર્ટ" data-en="Video Reports">વિડિયો રિપોર્ટ</h2>
   <p><a class="btn alt" href="https://lnk.bio/capturegujarat" target="_blank" rel="noopener" data-gu="અમારી ચેનલ જુઓ" data-en="Watch our channel">અમારી ચેનલ જુઓ</a></p>
   <h2 data-gu="તમારા સમાચાર મોકલો" data-en="Send Us News">તમારા સમાચાર મોકલો</h2>
@@ -148,6 +148,7 @@ footer a{margin:0 6px;color:#fff}
     <li>ભૂલ જણાય તો જણાવો, અમે સુધારો કરીશું.</li>
   </ul>
 </section>
+<section class="view" id="v-post"><div id="postbox"></div></section>
 </main>
 <footer>
   <div style="line-height:2.2"><a href="#about">About</a><a href="#policy">Editorial Policy</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#contact">Contact</a></div><div style="line-height:2.2"><a href="https://youtube.com/@capturegujarat" target="_blank" rel="noopener">YouTube</a><a href="https://www.facebook.com/share/1Dkn7kCfbX/" target="_blank" rel="noopener">Facebook</a><a href="https://www.instagram.com/capturegujarat" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/919023647714" target="_blank" rel="noopener">WhatsApp</a></div>
@@ -157,7 +158,7 @@ footer a{margin:0 6px;color:#fff}
 var pages=[["home","હોમ","Home"],["about","અમારા વિશે","About"],["submit","સમાચાર મોકલો","Submit News"],["policy","નીતિ","Policy"],["contact","સંપર્ક","Contact"]];
 var cats=["ગુજરાત સમાચાર","સ્થાનિક સમાચાર","ગ્રાઉન્ડ રિપોર્ટ","જનહિત મુદ્દા","રાજકારણ અને સરકાર","ક્રાઈમ અને અકસ્માત","શિક્ષણ અને રોજગાર","સામાજિક જાગૃતિ","વાયરલ વિડિયો","સ્પેશિયલ રિપોર્ટ","જન અભિપ્રાય","એક્સપ્લેનર"];
 var en=false;
-document.getElementById("cats").innerHTML=cats.map(function(c){return '<a href="#home">'+c+'</a>'}).join("");
+document.getElementById("cats").innerHTML=cats.map(function(c,i){return '<a href="#cat-'+i+'">'+c+'</a>'}).join("");
 document.getElementById("catsel").innerHTML=cats.map(function(c){return '<option>'+c+'</option>'}).join("");
 function setLang(){
   document.documentElement.lang=en?"en":"gu";
@@ -166,10 +167,63 @@ function setLang(){
   route();
 }
 function route(){
-  var h=(location.hash||"#home").slice(1);if(!document.getElementById("v-"+h))h="home";
-  document.querySelectorAll(".view").forEach(function(v){v.className="view"+(v.id==="v-"+h?" on":"")});
-  document.getElementById("nav").innerHTML=pages.map(function(p){return '<a href="#'+p[0]+'"'+(p[0]===h?' class="on"':'')+'>'+(en?p[2]:p[1])+'</a>'}).join("");
+  var h=(location.hash||"#home").slice(1),v=h;
+  if(h.indexOf("post-")===0)v="post";
+  else if(h.indexOf("cat-")===0)v="home";
+  else if(!document.getElementById("v-"+h)){v="home";h="home"}
+  document.querySelectorAll(".view").forEach(function(e){e.className="view"+(e.id==="v-"+v?" on":"")});
+  var nh=v==="post"?"home":v;
+  document.getElementById("nav").innerHTML=pages.map(function(p){return '<a href="#'+p[0]+'"'+(p[0]===nh?' class="on"':'')+'>'+(en?p[2]:p[1])+'</a>'}).join("");
+  if(v==="post")showPost(h.slice(5));
+  else if(v==="home")loadHome(h.indexOf("cat-")===0?parseInt(h.slice(4),10):-1);
 }
+var BLOG="https://capturegujarat.blogspot.com",cache={},byid={},cur=[];
+function esc(s){return String(s).replace(/[&<>"]/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]})}
+function strip(s){return s.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim()}
+function fd(d){try{return d.toLocaleDateString("gu-IN",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d.toDateString()}}
+function parse(e){
+  var l=(e.link||[]).filter(function(x){return x.rel==="alternate"})[0];
+  var h=e.content?e.content.$t:(e.summary?e.summary.$t:"");
+  var im=/<img[^>]+src=["']([^"']+)["']/i.exec(h);
+  return{id:e.id.$t.split("post-")[1],t:e.title.$t,h:h,d:new Date(e.published.$t),u:l?l.href:BLOG,c:(e.category||[]).map(function(x){return x.term}),img:im?im[1]:(e.media$thumbnail?e.media$thumbnail.url:""),s:strip(h).slice(0,150)}
+}
+function getFeed(key,url){
+  if(cache[key])return Promise.resolve(cache[key]);
+  return fetch(url).then(function(r){return r.json()}).then(function(j){
+    var a=((j.feed&&j.feed.entry)||[]).map(parse);
+    a.forEach(function(p){byid[p.id]=p});cache[key]=a;return a});
+}
+function card(p){
+  return '<a class="card" href="#post-'+p.id+'" style="display:block;text-decoration:none">'+(p.img?'<img src="'+esc(p.img)+'" alt="" style="width:100%;height:170px;object-fit:cover;border-radius:6px;margin-bottom:8px">':'')+(p.c[0]?'<span class="tag">'+esc(p.c[0])+'</span>':'')+'<h3>'+esc(p.t)+'</h3><p class="muted">'+esc(p.s)+'</p><span class="muted">'+fd(p.d)+'</span></a>';
+}
+function render(){
+  var q=document.getElementById("q").value.toLowerCase();
+  var a=cur.filter(function(p){return !q||(p.t+" "+p.s).toLowerCase().indexOf(q)>=0});
+  var F=document.getElementById("featured"),L=document.getElementById("latest");
+  if(!a.length){F.innerHTML="";L.innerHTML='<div class="empty">હજી કોઈ સમાચાર પ્રકાશિત થયા નથી</div>';return}
+  F.innerHTML=card(a[0]);L.innerHTML=a.slice(1).map(card).join("");
+}
+function loadHome(ci){
+  var url=BLOG+"/feeds/posts/default"+(ci>=0?"/-/"+encodeURIComponent(cats[ci]):"")+"?alt=json&max-results=30";
+  document.getElementById("ltitle").textContent=ci>=0?cats[ci]:(en?"Latest News":"તાજા સમાચાર");
+  document.getElementById("ftitle").textContent=en?"Top Stories":"મુખ્ય સમાચાર";
+  document.title="Capture Gujarat Digital Media | કેપ્ચર ગુજરાત ડિજિટલ મીડિયા";
+  getFeed("c"+ci,url).then(function(a){cur=a;render()}).catch(function(){
+    document.getElementById("featured").innerHTML="";
+    document.getElementById("latest").innerHTML='<div class="empty">સમાચાર લોડ થઈ શક્યા નથી. થોડી વાર પછી ફરી પ્રયત્ન કરો.</div>'});
+}
+function showPost(id){
+  var B=document.getElementById("postbox");
+  function draw(p){
+    var body=p.h.replace(/<script[\s\S]*?<\/script>/gi,"");
+    B.innerHTML='<p><a href="#home">← હોમ</a></p><div class="art"><h2>'+esc(p.t)+'</h2><p class="muted">'+fd(p.d)+(p.c.length?' · '+p.c.map(esc).join(", "):'')+'</p><div class="pbody">'+body+'</div><p><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(p.t+" "+p.u)+'">WhatsApp શેર</a> <a class="btn alt" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(p.u)+'">Facebook શેર</a></p></div>';
+    document.title=p.t+" | Capture Gujarat";window.scrollTo(0,0);
+  }
+  if(byid[id]){draw(byid[id]);return}
+  B.innerHTML='<div class="empty">લોડ થઈ રહ્યું છે...</div>';
+  fetch(BLOG+"/feeds/posts/default/"+id+"?alt=json").then(function(r){return r.json()}).then(function(j){var p=parse(j.entry);byid[p.id]=p;draw(p)}).catch(function(){B.innerHTML='<div class="empty">સમાચાર ખૂલી શક્યો નથી. <a href="#home">હોમ</a></div>'});
+}
+document.getElementById("q").oninput=render;
 document.getElementById("lang").onclick=function(){en=!en;setLang()};
 function nmsg(){var e=document.getElementById("f").elements;if(!e[3].value||!e[5].value){document.getElementById("msg").textContent="કૃપા કરી જિલ્લો/સ્થળ અને સમાચારની વિગત ભરો.";return null}return "સમાચાર મોકલ્યા\nનામ: "+e[0].value+"\nમોબાઈલ: "+e[1].value+"\nઈમેલ: "+e[2].value+"\nસ્થળ: "+e[3].value+"\nકેટેગરી: "+e[4].value+"\nવિગત: "+e[5].value+"\nઓળખ ગુપ્ત રાખવી: "+(e[7].checked?"હા":"ના")}
 document.getElementById("sendmail").onclick=function(){var m=nmsg();if(m)location.href="mailto:capturegujarat14@gmail.com?subject="+encodeURIComponent("સમાચાર - Capture Gujarat")+"&body="+encodeURIComponent(m)};
