@@ -187,9 +187,17 @@ function parse(e){
   var im=/<img[^>]+src=["']([^"']+)["']/i.exec(h);
   return{id:e.id.$t.split("post-")[1],t:e.title.$t,h:h,d:new Date(e.published.$t),u:l?l.href:BLOG,c:(e.category||[]).map(function(x){return x.term}),img:im?im[1]:(e.media$thumbnail?e.media$thumbnail.url:""),s:strip(h).slice(0,150)}
 }
+function jsonp(url){return new Promise(function(res,rej){
+  var n="cb"+Math.random().toString(36).slice(2),s=document.createElement("script");
+  var t=setTimeout(function(){fin();rej(new Error("timeout"))},15000);
+  function fin(){clearTimeout(t);try{delete window[n]}catch(e){window[n]=undefined}if(s.parentNode)s.parentNode.removeChild(s)}
+  window[n]=function(j){fin();res(j)};
+  s.onerror=function(){fin();rej(new Error("load"))};
+  s.src=url+(url.indexOf("?")<0?"?":"&")+"alt=json-in-script&callback="+n;
+  document.head.appendChild(s)})}
 function getFeed(key,url){
   if(cache[key])return Promise.resolve(cache[key]);
-  return fetch(url).then(function(r){return r.json()}).then(function(j){
+  return jsonp(url).then(function(j){
     var a=((j.feed&&j.feed.entry)||[]).map(parse);
     a.forEach(function(p){byid[p.id]=p});cache[key]=a;return a});
 }
@@ -204,7 +212,7 @@ function render(){
   F.innerHTML=card(a[0]);L.innerHTML=a.slice(1).map(card).join("");
 }
 function loadHome(ci){
-  var url=BLOG+"/feeds/posts/default"+(ci>=0?"/-/"+encodeURIComponent(cats[ci]):"")+"?alt=json&max-results=30";
+  var url=BLOG+"/feeds/posts/default"+(ci>=0?"/-/"+encodeURIComponent(cats[ci]):"")+"?max-results=30";
   document.getElementById("ltitle").textContent=ci>=0?cats[ci]:(en?"Latest News":"તાજા સમાચાર");
   document.getElementById("ftitle").textContent=en?"Top Stories":"મુખ્ય સમાચાર";
   document.title="Capture Gujarat Digital Media | કેપ્ચર ગુજરાત ડિજિટલ મીડિયા";
@@ -221,7 +229,7 @@ function showPost(id){
   }
   if(byid[id]){draw(byid[id]);return}
   B.innerHTML='<div class="empty">લોડ થઈ રહ્યું છે...</div>';
-  fetch(BLOG+"/feeds/posts/default/"+id+"?alt=json").then(function(r){return r.json()}).then(function(j){var p=parse(j.entry);byid[p.id]=p;draw(p)}).catch(function(){B.innerHTML='<div class="empty">સમાચાર ખૂલી શક્યો નથી. <a href="#home">હોમ</a></div>'});
+  jsonp(BLOG+"/feeds/posts/default/"+id).then(function(j){var p=parse(j.entry);byid[p.id]=p;draw(p)}).catch(function(){B.innerHTML='<div class="empty">સમાચાર ખૂલી શક્યો નથી. <a href="#home">હોમ</a></div>'});
 }
 document.getElementById("q").oninput=render;
 document.getElementById("lang").onclick=function(){en=!en;setLang()};
